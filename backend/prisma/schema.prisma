@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+model User {
+  id          String   @id @default(uuid())
+  email       String   @unique
+  username    String   @unique
+  password    String
+  displayName String?
+  avatar      String?
+  bio         String?
+  role        Role     @default(USER)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  photos      Photo[]
+  likes       Like[]
+  comments    Comment[]
+  messages    Message[]
+  collections Collection[]
+
+  @@index([email])
+  @@index([username])
+  @@index([createdAt])
+}
+
+model Photo {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  url         String
+  thumbnail   String?
+  width       Int?
+  height      Int?
+  fileSize    Int?
+  mimeType    String?
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tags        PhotoTag[]
+  likes       Like[]
+  comments    Comment[]
+  collections CollectionPhoto[]
+
+  @@index([userId])
+  @@index([createdAt(sort: Desc)])
+}
+
+model Tag {
+  id     String     @id @default(uuid())
+  name   String     @unique
+  photos PhotoTag[]
+
+  @@index([name])
+}
+
+model PhotoTag {
+  photoId String
+  tagId   String
+  photo   Photo @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  tag     Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([photoId, tagId])
+  @@index([tagId])
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  userId    String
+  photoId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photo Photo @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, photoId])
+  @@index([photoId])
+  @@index([userId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  userId    String
+  photoId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photo Photo @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@index([photoId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Collection {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  coverUrl    String?
+  userId      String
+  isPublic    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos CollectionPhoto[]
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model CollectionPhoto {
+  collectionId String
+  photoId      String
+  addedAt      DateTime @default(now())
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  photo      Photo      @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, photoId])
+  @@index([photoId])
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  content   String?
+  imageUrl  String?
+  userId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userId])
+}
